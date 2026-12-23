@@ -1,3 +1,5 @@
+use ardia_browsing_core::tab_lifecycle::{LifecyclePolicy, after_reopen};
+
 use super::*;
 
 impl Tx<'_> {
@@ -451,7 +453,7 @@ impl Tx<'_> {
                 .tab_ids
                 .iter()
                 .filter_map(|t| self.s.tabs.get(t))
-                .map(|t| t.history_key().to_string())
+                .map(|t| self.page_owner(t).history_key().to_string())
                 .collect();
             let entry = ClosedGroup {
                 kind: crate::closed::ClosedKind::Group,
@@ -508,7 +510,7 @@ impl Tx<'_> {
                 )?;
             }
         }
-        self.remove_tabs_after(&members, false, pick);
+        self.remove_tabs_after(&members, private, pick);
         Ok(())
     }
 
@@ -705,8 +707,17 @@ impl Tx<'_> {
             w.tab_ids = rest;
         }
         self.reorder_window(&window);
-        self.activate(&made[0]);
-        self.reopened_into_emptied(&made[0]);
+        if let Some(shown) = after_reopen(
+            &made,
+            None,
+            None,
+            LifecyclePolicy::desktop().reopen_fallback,
+        )
+        .cloned()
+        {
+            self.activate(&shown);
+            self.reopened_into_emptied(&shown);
+        }
         self.out.group = Some(gid.clone());
         Ok(gid)
     }

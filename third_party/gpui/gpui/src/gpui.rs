@@ -150,8 +150,13 @@ pub use fast::layers::tile_cache::{
     LayerTileCache, LayerTileTexture, composited_layer_tiles, direct_layer_tiles, is_layer_texture,
     layer_tile_runs, rounded_clip_group,
 };
+#[doc(hidden)]
+#[cfg(any(test, feature = "test-support"))]
+pub use fast::misc::frame_stall;
 #[cfg(any(test, feature = "test-support"))]
 pub use fast::stats::LayoutStats;
+#[expect(deprecated)]
+pub use geometry::legacy_angles::{Percentage, percentage};
 pub use geometry::*;
 pub use gestures::*;
 pub use global::*;

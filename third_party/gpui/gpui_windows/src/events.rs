@@ -70,6 +70,7 @@ impl DrawCoordinator {
             None
         } else {
             self.drawing.set(true);
+            crate::fast::frame_schedule::begin_draw(self);
             Some(DrawWindowGuard { coordinator: self })
         }
     }
@@ -82,6 +83,7 @@ struct DrawWindowGuard<'a> {
 impl Drop for DrawWindowGuard<'_> {
     fn drop(&mut self) {
         self.coordinator.drawing.set(false);
+        crate::fast::frame_schedule::end_draw(self.coordinator);
     }
 }
 
@@ -375,6 +377,7 @@ impl WindowsWindowInner {
     }
 
     fn handle_destroy_msg(&self, handle: HWND) -> Option<isize> {
+        release_a11y(&self.state.a11y, handle);
         self.state.window_icon.forget_taskbar(handle);
         self.native_views.detach_all(handle);
         crate::fast::teardown::on_destroy(&self.state.fast_teardown, handle);

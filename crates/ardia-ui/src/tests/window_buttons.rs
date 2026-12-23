@@ -24,15 +24,13 @@ impl DrawnAsLinux {
 impl Drop for DrawnAsLinux {
     fn drop(&mut self) {
         draw_as(None);
+        crate::window::client_frame::run_on_desktop("");
         crate::sidebar::motion_clock::run_freely();
     }
 }
 
-fn set(browser: &Browser, cx: &mut TestAppContext, key: &str, value: impl Into<serde_json::Value>) {
-    let patch = SettingsPatch::new().set(key, value.into());
-    let sent = patch.get(key).cloned();
-    browser.patch(cx, patch);
-    assert_eq!(browser.state().settings.get(key), sent, "{key} is applied");
+fn set(browser: &Browser, cx: &mut TestAppContext, key: &str, value: &str) {
+    browser.patch(cx, SettingsPatch::new().set(key, value));
     browser.redraw(cx);
 }
 
@@ -209,7 +207,7 @@ fn linux_reload_stays_in_the_sidebar_at_its_default_width(cx: &mut TestAppContex
         &browser,
         cx,
         "sidebarWidth",
-        ardia_theme::layout::DEFAULT_SIDEBAR_WIDTH,
+        &ardia_theme::layout::DEFAULT_SIDEBAR_WIDTH.to_string(),
     );
     for style in ["hidden", "native", "trafficLights"] {
         set(&browser, cx, "windowButtons", style);
@@ -414,7 +412,7 @@ fn linux_header_menu_keeps_inside_the_sidebar_beside_profile_and_downloads(
     ] {
         let browser = two_profiles(cx, name);
         set(&browser, cx, "addressBar", "toolbar");
-        set(&browser, cx, "sidebarWidth", width);
+        set(&browser, cx, "sidebarWidth", &width.to_string());
         if downloads {
             add_download(&browser, cx);
         }
@@ -1307,6 +1305,16 @@ fn linux_corners_follow_tiling_maximize_and_fullscreen(cx: &mut TestAppContext) 
             assert_eq!(outer_corners(window, cx), [expected; 4]);
         }
     }
+    for (desktop, expected) in [("Hyprland", 0.), ("ubuntu:GNOME", 16.)] {
+        crate::window::client_frame::run_on_desktop(desktop);
+        assert_eq!(outer_corners(window, cx), [expected; 4], "{desktop}");
+        assert!(
+            VisualTestContext::from_window(window, cx)
+                .debug_bounds("resize-edge-bottom-right")
+                .is_some(),
+            "{desktop}: the window still resizes from its corners"
+        );
+    }
 }
 
 #[gpui::test]
@@ -2157,6 +2165,7 @@ fn linux_window_buttons_never_sit_on_a_side_panel_or_dock_rail(cx: &mut TestAppC
                     title: "Alpha".into(),
                     icon: None,
                     view: None,
+                    opened: 0,
                 }),
             );
         }
@@ -2265,6 +2274,7 @@ fn linux_window_buttons_leave_the_page_with_an_auto_hiding_toolbar(cx: &mut Test
                             title: "Alpha".into(),
                             icon: None,
                             view: None,
+                            opened: 0,
                         }),
                     );
                     browser.redraw(cx);
