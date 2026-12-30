@@ -116,7 +116,7 @@ test("demo canvas adoption ignores canvases already detached before the observer
       adopted.push(node);
     },
   };
-  type MutationRecordLike = { addedNodes: object[] };
+  type MutationRecordLike = { addedNodes: object[]; removedNodes: object[] };
   type MutationCallbackLike = (records: MutationRecordLike[]) => void;
   const observers: Array<{ target: object; callback: MutationCallbackLike }> = [];
   class FakeMutationObserver {
@@ -143,7 +143,13 @@ test("demo canvas adoption ignores canvases already detached before the observer
   const removedProbe = new FakeCanvas("webgpu-probe", null);
   const liveWebgl = new FakeCanvas("webgl2-live", body);
   const alreadyAdopted = new FakeCanvas("existing", frame);
-  bodyObserver.callback([{ addedNodes: [removedProbe, {}] }, { addedNodes: [liveWebgl, alreadyAdopted] }]);
+  const movedElsewhere = new FakeCanvas("moved", {});
+  bodyObserver.callback([
+    { addedNodes: [removedProbe], removedNodes: [] },
+    { addedNodes: [], removedNodes: [removedProbe] },
+    { addedNodes: [liveWebgl], removedNodes: [] },
+    { addedNodes: [alreadyAdopted, movedElsewhere, {}], removedNodes: [] },
+  ]);
   assert.deepEqual(adopted.map((canvas) => canvas.name), ["webgl2-live"]);
 });
 
